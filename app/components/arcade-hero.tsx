@@ -1,10 +1,13 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type AnimationEvent, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { ui, type Locale } from '../locale';
 import '@fontsource/silkscreen/latin-700.css';
 
 type ArtworkBounds = readonly [x: number, y: number, width: number, height: number];
+const lightBarBounds: ArtworkBounds = [458, 190, 195, 14];
+const lightFixtureBounds: ArtworkBounds = [444, 179, 242, 39];
+type PowerControl = { x: number; y: number; label: string };
 
 type ScreenLoop = {
   src: string;
@@ -12,7 +15,7 @@ type ScreenLoop = {
   glass?: string;
   tilt?: number;
   mode?: 'projects' | 'flicker';
-  power?: { x: number; y: number; label: string };
+  power?: PowerControl;
 };
 
 const screenLoops: ScreenLoop[] = [
@@ -37,18 +40,20 @@ const soundWords = [
   'DZZZT!', 'POW!', 'TA-DA!', 'DING!', 'KRRSH!', 'POP!',
 ];
 const projectSoundWord = 'KA-CHING!';
+const soundColors = ['var(--cyan)', 'var(--accent)', 'var(--ink)', 'var(--muted)', 'var(--arcade-gold)'] as const;
+type SoundColor = (typeof soundColors)[number];
 const noiseWindow = 6;
 const soundScreens = [
   { x: 140, y: 126, projects: true },
-  { x: 571, y: 197, pink: true },
+  { x: 571, y: lightFixtureBounds[1] - 8 },
   { x: 652, y: 252, narrowFallback: true },
   { x: 637, y: 588 }, // Below the yellow handheld, clear of the hero button.
   { x: 817, y: 495 },
-  { x: 975, y: 119, pink: true },
-  { x: 1214, y: 464, pink: true },
+  { x: 975, y: 119 },
+  { x: 1214, y: 464 },
 ];
 
-type SoundBurst = { id: number; word: string; left: number; top: number; delay: number; pink?: boolean };
+type SoundBurst = { id: number; word: string; left: number; top: number; delay: number; color: SoundColor };
 
 function ArcadeSoundEffects() {
   const layer = useRef<HTMLDivElement>(null);
@@ -71,6 +76,8 @@ function ArcadeSoundEffects() {
     let previousWords: string[] = [];
     type Machine = (typeof soundScreens)[number];
     const recentMachines: Machine[] = [];
+    const lastMachineColors = new Map<Machine, SoundColor>();
+    let lastSoundColor: SoundColor | undefined;
     let rotation: Machine[] = [];
     let rotationNoises = 0;
 
@@ -115,6 +122,11 @@ function ArcadeSoundEffects() {
 
           const word = screen.machine.projects && Math.random() < .5
             ? projectSoundWord : words.splice(Math.floor(Math.random() * words.length), 1)[0];
+          const colors = soundColors.filter((color) => color !== lastSoundColor
+            && color !== lastMachineColors.get(screen.machine) && !nextBursts.some((burst) => burst.color === color));
+          const color = colors[Math.floor(Math.random() * colors.length)];
+          lastSoundColor = color;
+          lastMachineColors.set(screen.machine, color);
           const x = Math.min(visible.right - 54, Math.max(visible.left + 54, screen.x));
           const y = word === projectSoundWord ? Math.max(minSoundY, screen.y - 18 / 768 * art.height) : screen.y;
           nextBursts.push({
@@ -123,7 +135,7 @@ function ArcadeSoundEffects() {
             left: (x - art.left) / art.width * 100,
             top: (y - art.top) / art.height * 100,
             delay: index * stagger,
-            pink: screen.machine.pink,
+            color,
           });
         }
         if (nextBursts.length) {
@@ -185,9 +197,9 @@ function ArcadeSoundEffects() {
 
   return (
     <div className="arcade-sound-effects" ref={layer} aria-hidden="true">
-      {bursts.map(({ id, word, left, top, delay, pink }) => (
-        <span className="arcade-sound-burst" data-pink={pink} key={id}
-          style={{ left: `${left}%`, top: `${top}%`, '--sound-delay': `${delay}ms` } as CSSProperties}>
+      {bursts.map(({ id, word, left, top, delay, color }) => (
+        <span className="arcade-sound-burst" key={id}
+          style={{ left: `${left}%`, top: `${top}%`, '--sound-delay': `${delay}ms`, '--sound-color': color } as CSSProperties}>
           {word}
           {word === projectSoundWord && <i className="arcade-sound-coin" />}
         </span>
@@ -213,11 +225,32 @@ function artworkCrop([x, y, width, height]: ArtworkBounds) {
   return `${position} / ${size}`;
 }
 
-function ArcadeScreenLoop({ src, bounds, glass, tilt, mode, power }: ScreenLoop) {
+function useArcadePower() {
+  const [phase, setPhase] = useState<'on' | 'starting' | 'stopping' | 'off'>('on');
+  const powered = phase === 'on' || phase === 'starting';
+
+  function toggle() {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (powered) setPhase(reduced ? 'off' : 'stopping');
+    else setPhase(reduced ? 'on' : 'starting');
+  }
+
+  function finish(event: AnimationEvent<HTMLSpanElement>) {
+    if (event.target !== event.currentTarget) return;
+    if (phase === 'starting' && event.animationName === 'arcade-screen-power-on') setPhase('on');
+    if (phase === 'stopping' && event.animationName === 'arcade-screen-power-off') setPhase('off');
+  }
+
+  return { phase, powered, toggle, finish };
+}
+
+function ArcadePowerButton({ x, y, label, powered, toggle, light = false }: PowerControl & {
+  powered: boolean;
+  toggle: () => void;
+  light?: boolean;
+}) {
   const button = useRef<HTMLButtonElement>(null);
-  const [powerPhase, setPowerPhase] = useState<'on' | 'starting' | 'stopping' | 'off'>('on');
   const [inCrop, setInCrop] = useState(false);
-  const powered = powerPhase === 'on' || powerPhase === 'starting';
 
   useEffect(() => {
     const control = button.current;
@@ -232,36 +265,67 @@ function ArcadeScreenLoop({ src, bounds, glass, tilt, mode, power }: ScreenLoop)
   }, []);
 
   return (
+    <button
+      ref={button}
+      className="arcade-screen-power"
+      type="button"
+      aria-label={label}
+      aria-pressed={powered}
+      data-in-crop={inCrop || undefined}
+      data-light-power={light || undefined}
+      style={artworkPoint(x, y)}
+      onClick={toggle}
+    >
+      <span aria-hidden="true" />
+    </button>
+  );
+}
+
+function ArcadeScreenLoop({ src, bounds, glass, tilt, mode, power }: ScreenLoop) {
+  const { phase, powered, toggle, finish } = useArcadePower();
+
+  return (
     <>
       <div className="arcade-loop-screen" data-project-loop={mode === 'projects' || undefined}
         data-crt-flicker={mode === 'flicker' || undefined} data-screen-off={!powered || undefined}
-        data-power-phase={power ? powerPhase : undefined} aria-hidden="true" style={{
+        data-power-phase={power ? phase : undefined} aria-hidden="true" style={{
         ...artworkPlacement(bounds), clipPath: glass,
         '--screen-gif': `url('${src}')`, '--screen-tilt': tilt && `${tilt}deg`,
         '--screen-artwork-crop': mode === 'projects' ? artworkCrop(bounds) : undefined,
       } as CSSProperties}>
-        {powerPhase !== 'off' && (
-          <span onAnimationEnd={power && ((event) => {
-            if (event.target !== event.currentTarget) return;
-            if (powerPhase === 'starting' && event.animationName === 'arcade-screen-power-on') setPowerPhase('on');
-            if (powerPhase === 'stopping' && event.animationName === 'arcade-screen-power-off') setPowerPhase('off');
-          })}>{mode === 'projects' && <i />}</span>
-        )}
+        {phase !== 'off' && <span onAnimationEnd={power && finish}>{mode === 'projects' && <i />}</span>}
       </div>
-      {power && (
-        <button
-          ref={button}
-          className="arcade-screen-power"
-          type="button"
-          aria-label={power.label}
-          aria-pressed={powered}
-          data-in-crop={inCrop || undefined}
-          style={artworkPoint(power.x, power.y)}
-          onClick={() => setPowerPhase(powered ? 'stopping' : 'starting')}
-        >
-          <span aria-hidden="true" />
-        </button>
+      {power && <ArcadePowerButton {...power} powered={powered} toggle={toggle} />}
+    </>
+  );
+}
+
+function ArcadeLightFixture({ locale }: { locale: Locale }) {
+  const { phase, powered, toggle, finish } = useArcadePower();
+
+  return (
+    <>
+      <div className="arcade-light-fixture" data-light-off={!powered || undefined} style={{
+        ...artworkPlacement(lightFixtureBounds), '--fixture-crop': artworkCrop(lightFixtureBounds),
+      } as CSSProperties} aria-hidden="true" />
+      <div className="arcade-light-bar" data-power-phase={phase} style={{
+        ...artworkPlacement(lightBarBounds),
+        '--light-bar-x': lightBarBounds[0] / 1280,
+        '--light-bar-y': lightBarBounds[1] / 768,
+      } as CSSProperties} aria-hidden="true">
+        {phase !== 'off' && <span onAnimationEnd={finish} />}
+      </div>
+      {phase === 'on' && (
+        <div className="arcade-light-flicker" style={artworkPlacement([458, 165, 276, 68])} aria-hidden="true" />
       )}
+      <ArcadePowerButton
+        x={671}
+        y={195}
+        label={locale === 'th' ? 'เปิดหรือปิดไฟอาร์เคด' : 'Arcade light power'}
+        powered={powered}
+        toggle={toggle}
+        light
+      />
     </>
   );
 }
@@ -385,9 +449,7 @@ export function ArcadeHero({ children, projectsHref, careerHref, locale }: { chi
           {screenLoops.map((screen) => <ArcadeScreenLoop key={screen.src} {...screen} power={screen.power && { ...screen.power, label: ui[locale].power }} />)}
           <ArcadeHotspot kind="cabinet" bounds={[0, 101, 310, 667]} outline={cabinetOutline} href={projectsHref} label={ui[locale].gameWork} zoom />
           <ArcadeHotspot kind="tv" bounds={[934, 79, 266, 175]} outline={tvOutline} href={careerHref} label={ui[locale].gameCareer} />
-          <div className="arcade-light-sparks" style={artworkPlacement([683, 169, 46, 58])} aria-hidden="true">
-            <i /><i />
-          </div>
+          <ArcadeLightFixture locale={locale} />
           <ArcadeSoundEffects />
         </div>
         <span className="arcade-hotspot-hint arcade-projects-hint" aria-hidden="true">{ui[locale].projects}</span>
