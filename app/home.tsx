@@ -83,7 +83,7 @@ export function Home({ locale }: { locale: Locale }) {
   return (
     <main id="main">
       <ArcadeHero projectsHref={projectsHref} careerHref="#career" locale={locale}>
-        <h1 id="hero-title">{thai ? 'วิทยาการข้อมูล' : 'Data Science'} <span>{thai ? 'และ AI ประยุกต์' : '& Applied AI'}</span></h1>
+        <h1 id="hero-title">Max&apos;s <span>Abode</span></h1>
         <p>
           {thai ? 'ยินดีที่ได้รู้จักครับ ผมเป็นนักพัฒนาคนหนึ่ง เรียกผมว่า' : 'Nice to meet you! I’m a small developer & you can call me'}{' '}
           <Link href={localizedPath('/', locale) + '#about'} className="hero-about-link" aria-describedby="hero-about-hint">
