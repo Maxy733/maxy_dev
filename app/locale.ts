@@ -9,7 +9,7 @@ export const ui = {
   en: {
     skip: 'Skip to content', navigation: 'Main navigation', work: 'Work', projects: 'Projects', career: 'Career',
     articles: 'Articles', about: 'About', résumé: 'Résumé', settings: 'Settings', language: 'Language',
-    motion: 'Motion sickness proof', brandHome: 'Kyaw Tay Za, home', brandRole: 'Data Scientist',
+    motion: 'Motion sickness proof', brandHome: 'Kyaw Tay Za, home', brandRole: 'Junior Dev',
     back: 'Back', backToArticles: 'Back to Articles', download: 'Download PDF', backToTop: 'Back to top',
     caseStudy: 'Case study', overview: 'Project overview', stack: 'Tech stack',
     featured: 'Featured project', previousProject: 'Previous project', nextProject: 'Next project',
@@ -28,7 +28,7 @@ export const ui = {
   th: {
     skip: 'ข้ามไปยังเนื้อหา', navigation: 'เมนูหลัก', work: 'ผลงาน', projects: 'โปรเจกต์', career: 'เส้นทางอาชีพ',
     articles: 'บทความ', about: 'เกี่ยวกับ', résumé: 'เรซูเม่', settings: 'การตั้งค่า', language: 'ภาษา',
-    motion: 'ลดเอฟเฟกต์ที่ทำให้เวียนหัว', brandHome: 'หน้าหลักของ Kyaw Tay Za', brandRole: 'นักวิทยาศาสตร์ข้อมูล',
+    motion: 'ลดเอฟเฟกต์ที่ทำให้เวียนหัว', brandHome: 'หน้าหลักของ Kyaw Tay Za', brandRole: 'นักพัฒนาระดับจูเนียร์',
     back: 'กลับ', backToArticles: 'กลับไปที่บทความ', download: 'ดาวน์โหลด PDF', backToTop: 'กลับขึ้นด้านบน',
     caseStudy: 'กรณีศึกษา', overview: 'ภาพรวมโปรเจกต์', stack: 'เทคโนโลยีที่ใช้',
     featured: 'โปรเจกต์เด่น', previousProject: 'โปรเจกต์ก่อนหน้า', nextProject: 'โปรเจกต์ถัดไป',

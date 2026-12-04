@@ -5,6 +5,7 @@ import { ProjectScreenshot } from '../../components/project-screenshot';
 import { ArticleBackToTop } from '../back-to-top';
 import { articles } from '../content';
 import { localizedPath, ui, type Locale } from '../../locale';
+import { pageMetadata } from '../../seo';
 import { thaiArticleHeadings, thaiArticles } from '../../thai-content';
 import './article.css';
 
@@ -18,8 +19,7 @@ export function articleMetadata(slug: string, locale: Locale): Metadata {
   const article = articles.find((item) => item.slug === slug);
   const localized = (locale === 'th' ? thaiArticles[slug] : undefined) ?? article;
   return article && localized ? {
-    title: localized.title,
-    description: localized.description,
+    ...pageMetadata(locale, `/articles/${slug}`, localized.title, localized.description, 'article'),
     keywords: [...article.keywords],
   } : {};
 }

@@ -8,6 +8,7 @@ import { ProjectScreenshot } from '../../components/project-screenshot';
 import { Reveal } from '../../components/reveal';
 import { overviewTopics, projects, type Project } from '../../projects';
 import { localizedPath, ui, type Locale } from '../../locale';
+import { pageMetadata } from '../../seo';
 import { localizeThaiProjectImage, thaiProjects } from '../../thai-content';
 import './case-study.css';
 
@@ -17,7 +18,7 @@ export function caseStudyMetadata(slug: string, locale: Locale): Metadata {
   const project = projects.find((item) => item.slug === slug);
   if (!project) return {};
   const { title, description } = { ...project, ...(locale === 'th' ? thaiProjects[slug] : undefined) };
-  return { title, description };
+  return pageMetadata(locale, `/work/${slug}`, title, description);
 }
 
 const thaiTopics = { Question: 'คำถาม', Data: 'ข้อมูล', Approach: 'แนวทาง', Evidence: 'ผลลัพธ์และหลักฐาน' };

@@ -137,11 +137,11 @@ html:is([data-arcade-scroll-locked], [data-career-tv-locked]) { overflow: hidden
   mix-blend-mode: normal;
 }
 
-.arcade-loop-screen[data-power-phase='starting'] > span {
+:is(.arcade-loop-screen, .arcade-light-bar)[data-power-phase='starting'] > span {
   animation: arcade-screen-power-on 420ms steps(12, end) both;
 }
 
-.arcade-loop-screen[data-power-phase='stopping'] > span {
+:is(.arcade-loop-screen, .arcade-light-bar)[data-power-phase='stopping'] > span {
   animation: arcade-screen-power-off 300ms ease-in both;
 }
 
@@ -178,7 +178,7 @@ html:is([data-arcade-scroll-locked], [data-career-tv-locked]) { overflow: hidden
 
 @media (orientation: landscape) and (max-height: 500px) {
   /* Keep the control beside the screen and below the compact hero introduction. */
-  .arcade-screen-power { translate: -50% calc(-50% + var(--art-height) * .07); }
+  .arcade-screen-power:not([data-light-power]) { translate: -50% calc(-50% + var(--art-height) * .07); }
 }
 
 .arcade-screen-power > span {
@@ -191,11 +191,18 @@ html:is([data-arcade-scroll-locked], [data-career-tv-locked]) { overflow: hidden
   box-shadow: 2px 2px var(--canvas);
 }
 
-.arcade-screen-power[aria-pressed='true'] > span {
+.arcade-screen-power:is([aria-pressed='true'], [data-light-power]) > span {
   background: #e23953;
   box-shadow: 2px 2px var(--canvas), 0 0 6px #ff526899;
 }
 
+.arcade-screen-power[data-light-power] > span {
+  outline: 3px solid rgb(255 255 255 / .45);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--canvas), 0 0 10px #ff5268b3;
+}
+
+.arcade-screen-power[data-light-power]:is(:hover, :focus-visible) > span { outline-color: white; }
 .arcade-screen-power:is(:hover, :focus-visible) > span { border-color: currentColor; }
 
 .arcade-screen-power > span::before,
@@ -217,45 +224,50 @@ html:is([data-arcade-scroll-locked], [data-career-tv-locked]) { overflow: hidden
 :root:has(.hero[data-arcade-inactive]) .arcade-loop-screen > span { background-image: none; }
 :root:has(.hero[data-arcade-inactive]) [data-project-loop] > span::before { background-image: none; }
 
-.hero[data-arcade-inactive] :is(.arcade-light-sparks > i, .arcade-sound-burst, .arcade-sound-coin) {
+.hero[data-arcade-inactive] :is(.arcade-sound-burst, .arcade-sound-coin) {
   animation-play-state: paused;
 }
 
 .hero[data-arcade-inactive] :is(.arcade-hotspot-ink, .arcade-hotspot-screen) { transition: none; }
 
-.arcade-light-sparks {
+.arcade-light-fixture, .arcade-light-bar, .arcade-light-flicker {
   position: absolute;
   pointer-events: none;
-  filter: drop-shadow(0 0 4px #7cecf8ba);
 }
 
-.arcade-light-sparks > i {
+.arcade-light-fixture {
+  background: var(--arcade-artwork) var(--fixture-crop) no-repeat;
+  clip-path: polygon(4.96% 7.69%, 95.45% 7.69%, 96.69% 10.26%, 97.52% 15.38%,
+    97.93% 23.08%, 98.35% 30.77%, 98.35% 79.49%, 97.93% 84.62%, 97.11% 89.74%,
+    95.45% 92.31%, 2.89% 92.31%, 1.65% 87.18%, .83% 79.49%, .83% 30.77%,
+    1.24% 20.51%, 2.07% 12.82%, 3.31% 10.26%);
+}
+
+.arcade-light-fixture[data-light-off] { filter: brightness(.4); }
+
+.arcade-light-bar {
+  background: #131927;
+  mask: url('/arcade-light-tube-mask.png') center / 100% 100% no-repeat;
+}
+
+.arcade-light-bar > span {
   position: absolute;
-  top: 50%;
-  left: 0;
-  width: 100%;
-  height: 25%;
-  background: linear-gradient(100deg, #73e9f2, #effcff 66%);
-  clip-path: polygon(0 55%, 30% 35%, 39% 55%, 61% 7%, 100% 18%, 68% 38%, 53% 86%, 32% 63%, 0 72%);
-  transform: translateY(-50%) rotate(-32deg);
-  transform-origin: left center;
-  animation: arcade-light-spark 2.4s steps(1, end) infinite;
+  inset: 0;
+  background: var(--arcade-artwork) no-repeat;
+  background-size: var(--art-width) var(--art-height);
+  background-position: calc(-1 * var(--art-width) * var(--light-bar-x))
+    calc(-1 * var(--art-height) * var(--light-bar-y));
 }
 
-.arcade-light-sparks > i + i {
-  width: 86%;
-  background: linear-gradient(100deg, #f99ad8, #ffeafa 72%);
-  transform: translateY(-50%) rotate(31deg) scaleY(-1);
-  animation-delay: 70ms;
-}
-
-@keyframes arcade-light-spark {
-  0%, 18%, 40%, 100% { opacity: 0; }
-  10%, 32% { opacity: .95; }
-  14%, 36% { opacity: .45; }
+@media (prefers-reduced-motion: no-preference) {
+  .arcade-light-fixture { transition: filter 300ms ease-out; }
+  .hero:not([data-arcade-inactive]) .arcade-light-flicker {
+    background: url('/arcade-light-bar.gif') center / 100% 100% no-repeat;
+  }
 }
 
 .arcade-sound-effects {
+  --arcade-gold: #ffbf39;
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -264,14 +276,12 @@ html:is([data-arcade-scroll-locked], [data-career-tv-locked]) { overflow: hidden
 
 .arcade-sound-burst {
   position: absolute;
-  color: var(--cyan);
+  color: var(--sound-color);
   font: 700 clamp(.65rem, 1.3cqw, .95rem)/1 Silkscreen, monospace;
   text-shadow: 2px 2px #151124, -1px -1px #151124, 0 0 9px currentColor;
   white-space: nowrap;
   animation: arcade-sound-burst 1s ease-out var(--sound-delay) both;
 }
-
-.arcade-sound-burst[data-pink='true'] { color: var(--accent); }
 
 @keyframes arcade-sound-burst {
   0% { opacity: 0; transform: translate(-50%, -85%) scale(.9); }
@@ -301,7 +311,7 @@ html:is([data-arcade-scroll-locked], [data-career-tv-locked]) { overflow: hidden
 
 .arcade-sound-coin::before {
   inset: 2px;
-  background: #ffbf39;
+  background: var(--arcade-gold);
   box-shadow: inset 3px 3px #fff1a0, inset -3px -3px #d88918;
   clip-path: var(--coin-edge);
 }
@@ -1422,7 +1432,8 @@ html:is([data-arcade-scroll-locked], [data-career-tv-locked]) { overflow: hidden
 
 @media (prefers-reduced-motion: reduce) {
   .article-carousel-track { scroll-behavior: auto; }
-  .arcade-loop-screen, .arcade-light-sparks, .arcade-screen-power { display: none; }
+  .arcade-loop-screen, .arcade-screen-power:not([data-light-power]) { display: none; }
+  .arcade-light-bar[data-power-phase] > span { animation-duration: 1ms; }
   .arcade-sound-effects { display: none; }
   .arcade-camera[data-signal-cut] .arcade-camera-image { animation: none; }
   .arcade-camera[data-signal-cut]::after { display: none; }
